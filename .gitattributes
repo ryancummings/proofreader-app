@@ -1,0 +1,4 @@
+# Maintainer-only files that name the private test machine and the PowerScribe client: kept out of
+# the public copy, which is made with git archive.
+tools/vm_run.sh export-ignore
+tests/vm_guest.py export-ignore

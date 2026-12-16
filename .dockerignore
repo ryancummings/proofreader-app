@@ -1,0 +1,8 @@
+.git
+dist
+**/__pycache__
+.pytest_cache
+tools/AutoHotkey64.exe
+tools/AutoHotkey-license.txt
+Proofreader.ini
+Proofreader.log*

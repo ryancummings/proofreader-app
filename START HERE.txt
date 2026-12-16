@@ -1,0 +1,60 @@
+Proofreader for PowerScribe 360
+===============================
+
+It checks a report for dictation errors, using an AI model.
+In PowerScribe, press Ctrl+F12 instead of F12:
+  - nothing found: the report signs, as F12 would;
+  - something found: the report is NOT signed, and a small window lists each
+    possible error beside PowerScribe. Fix it by voice, or press Apply (puts the
+    fix in) or Select (highlights the words so you can dictate over them).
+    Press Ctrl+F12 again to sign. If the report is unchanged, it signs as it is.
+Esc while it checks cancels. Nothing is ever signed without your press.
+
+This version is optimized for PowerScribe 360. For any other text-based
+dictation software, use Proofreader for any program.
+
+Template fields stay as they are. Apply changes only the words of the fix, so
+a fix inside a field stays inside that field, and Tab still moves through the
+fields. The rest of the report, with its formatting, is not touched.
+
+If you also dictate in another program, choose "Also work in other reporting
+programs (copy and paste)" in the Proofreader window.
+
+Setting up (about 5 minutes)
+----------------------------
+1. Unzip this folder to a place of your own, for example Documents\Proofreader.
+2. Double-click Proofreader.exe. The Proofreader window opens.
+3. Follow its three steps:
+     1  Get an API key at openrouter.ai/keys (make an account and add a few
+        dollars of credit; a report costs about 2 cents with the best model).
+     2  Copy the key, then press Paste key.
+     3  Press Test. It sends one tiny message (no report; it costs a fraction
+        of a cent) and shows how long it took, what it cost and how much
+        credit your key has left.
+4. To start it with Windows: press Win+R, type shell:startup, press Enter, and
+   put a shortcut to Proofreader.exe in the folder that opens.
+
+The Proofreader window opens again from its icon by the clock (a green H).
+There you can change the model and the hotkey, pause checks, and exit. To change
+the hotkey, click the Hotkey box and press the keys: Ctrl, Alt or Shift with a
+key, or an F key alone.
+
+Privacy
+-------
+Before a report leaves your computer, names, dates, ID numbers, phone numbers
+and signature lines are removed from it. These rules can miss an identifier.
+OpenRouter is asked to send it only to providers that keep no copy (zero data
+retention), but a personal OpenRouter account has no HIPAA business associate
+agreement (BAA). Ask your department before using it with patient reports.
+Your key is stored encrypted for your Windows account only. The log
+(Proofreader.log) holds times and counts, never report text.
+
+Changing it
+-----------
+Proofreader.ahk is the whole program, one plain-text file with a guide at the
+top. Open it in Notepad, or give it to an AI assistant and ask for the change
+you want. Proofreader.exe is the standard AutoHotkey v2 program, renamed so that
+it runs Proofreader.ahk when you double-click it.
+
+Proofreader.exe is the unmodified AutoHotkey v2.0.31 interpreter (autohotkey.com), free
+software under the GNU GPL v2; its source is at github.com/AutoHotkey/AutoHotkey.

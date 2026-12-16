@@ -1,0 +1,16 @@
+# Runs the tests in the Docker container (see Dockerfile) on every push and pull request.
+name: tests
+on:
+  push:
+  pull_request:
+jobs:
+  wine:
+    # Public copies only: GitHub's runners are free for public repositories.
+    if: ${{ !github.event.repository.private }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t proofreader-tests .
+      # GitHub's Docker refuses a socket call that Wine makes, unless the system-call filter is off.
+      - run: docker run --rm --security-opt seccomp=unconfined proofreader-tests
