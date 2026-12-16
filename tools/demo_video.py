@@ -18,7 +18,8 @@ from PIL import Image, ImageDraw, ImageFont
 BASE = [0, 0, 1360, 700]        # the part of the recording that is the scene: its "scene" mark
 OUT_W, OUT_H = 1080, 880        # the video's picture
 FPS = 30
-ZOOM_MAX = 3.8                  # the camera never shows less than 1/3.8 of the scene's width
+ZOOM_MAX = 3.0                  # the camera never shows less than 1/3 of the scene's width
+ROOM = 1.2                      # each zoom shows this much more than its marked area, for context
 EASE_S = 0.6                    # how long the camera takes to move to a new zoom
 LEAD_S = 0.1                    # the video starts this long before the first caption (after the sync square)
 CAPTION_H = 200                 # the caption band under the picture
@@ -72,7 +73,8 @@ def fit(rect):
     x, y, w, h = rect
     aspect = OUT_W / OUT_H
     cx, cy = x + w / 2, y + h / 2
-    w = max(w, h * aspect, BASE[2] / ZOOM_MAX)
+    w = max(w, h * aspect) * ROOM
+    w = max(w, BASE[2] / ZOOM_MAX)
     w = min(w, BASE[2])
     h = w / aspect
     x = min(max(cx - w / 2, BASE[0]), BASE[0] + BASE[2] - w)
