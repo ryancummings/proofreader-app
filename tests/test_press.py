@@ -140,3 +140,23 @@ def test_many_issues_show_only_the_cards_that_fit_and_the_buttons_stay_on_screen
     assert signed == []
     assert 1 <= int(out["shown"]) < len(quotes)
     assert out["top"] == "1" and out["bottom"] == "1"
+
+
+def test_proofread_only_shows_issues_and_never_signs_and_a_clean_report_is_left_unsigned():
+    with StubOpenRouter() as stub:
+        stub.reply(issues=[KNOW])
+        stub.reply(issues=[])
+        out, signed = press('Press("^+{F12}")\nOut("shown", IssuesShown())\nOut("ps-in-front", WinActive(PR_PS) != 0)\n'
+                            + EDIT + 'Press("^+{F12}")\nOut("shown-after", IssuesShown())\n', stub)
+    assert len(stub.requests) == 2
+    assert signed == []
+    assert out["shown"] == "1" and out["ps-in-front"] == "1"
+    assert out["shown-after"] == "0"
+
+
+def test_after_proofread_only_the_sign_hotkey_signs_the_unchanged_report_without_another_check():
+    with StubOpenRouter() as stub:
+        stub.reply(issues=[])
+        out, signed = press('Press("^+{F12}")\nPress()\n', stub)
+    assert len(stub.requests) == 1
+    assert len(signed) == 1 and same(signed[0])

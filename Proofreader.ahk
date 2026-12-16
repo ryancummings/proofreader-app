@@ -8,7 +8,8 @@
 ; (through OpenRouter) and then signs it with F12. When the model finds a likely dictation error,
 ; the report is NOT signed: a window beside PowerScribe lists each one with Apply (type the fix)
 ; and Select (highlight the words so you can dictate over them). Press Ctrl+F12 again with the
-; report unchanged to sign it as it is; a changed report is checked again. For other reporting
+; report unchanged to sign it as it is; a changed report is checked again. Ctrl+Shift+F12 proofreads
+; only: the same check and window, and nothing is signed. For other reporting
 ; programs (the Generic edition, or "Also work in other reporting programs"), Ctrl+F12 copies the report (Ctrl+A, Ctrl+C), lists what it
 ; finds, and Replace report pastes it back with the chosen fixes (Ctrl+A, Ctrl+V); nothing is signed.
 ; Two editions are built from this file (PR_EDITION below): PowerScribe, and Generic, which works
@@ -51,6 +52,7 @@ if !(IsSet(PR_EDITION) && PR_EDITION != "")
 ; ==============================================================================
 global PR_DEFAULTS := Map(
     "Hotkey", "^F12",                        ; Ctrl+F12: proofread, then sign
+    "CheckOnlyHotkey", "^+F12",              ; Ctrl+Shift+F12: proofread only, never sign
     "AlsoOnF12", 0,                          ; 1: PowerScribe's own F12 proofreads first too
     "Model", "anthropic/claude-opus-5.5",    ; any OpenRouter model ID
     "Effort", "low",                         ; how long the model thinks: low, medium or high
@@ -976,6 +978,8 @@ PrKeysReleased(ms) {
 ;   3. Otherwise check it. Nothing found: sign. Issues: hold (not signed) and show them.
 ;      No answer or an error: hold once; pressing again unchanged signs.
 ;   Esc while checking cancels: nothing is signed.
+; Proofread only (Ctrl+Shift+F12) checks the same way and never signs. A report it checked (clean or
+; with Issues) counts as held, so Ctrl+F12 then signs it unchanged without a second check.
 ; A press, a check, a sign, a fix going in and Select each run alone: while one runs (PR_BUSY),
 ; the others do nothing.
 ; ==============================================================================
@@ -1011,8 +1015,9 @@ PrPressNow() {
     if PrSetting("Paused")
         return PrSignNow(c, text, "paused")
     if (PR_HELD.state != "" && PR_HELD.text == text && PR_HELD.editor = c && A_TickCount - PR_HELD.at < PR_HOLD_MS) {
+        why := PR_HELD.state = "clean" ? "checked" : "anyway"
         PrForget()
-        return PrSignNow(c, text, "anyway")
+        return PrSignNow(c, text, why)
     }
     PrForget()
     result := PrRunCheck(text)
@@ -1030,6 +1035,46 @@ PrPressNow() {
         default:
             PrBubble("Cancelled. Nothing was signed.", "dark", 2500)
     }
+}
+
+; Proofread only: checks the open report like the press and shows what it finds, but never signs.
+PrCheckOnly(*) => PrOnce("press", PrCheckOnlyNow)
+
+PrCheckOnlyNow() {
+    global PR_HELD, PR_NEAR
+    PR_NEAR := 0
+    PrForget()
+    c := PrEditor()
+    if !c
+        return PrBubble("PowerScribe's report was not found. Nothing was checked.", "red", 4000)
+    text := PrRead(c, &ok)
+    if !ok
+        return PrBubble("PowerScribe did not answer. Nothing was checked.", "red", 4000)
+    if PrSetting("Paused")
+        return PrBubble("Paused: nothing was checked.", "dark", 2500)
+    result := PrRunCheck(text)
+    switch result.outcome {
+        case "clean":
+            PR_HELD := {text: text, state: "clean", editor: c, at: A_TickCount}
+            PrBubble("✓ Nothing to fix (" . Round(result.ms / 1000, 1) . " s). Not signed.", "green", 3000)
+        case "issues":
+            PR_HELD := {text: text, state: "issues", editor: c, at: A_TickCount}
+            n := result.issues.Length
+            PrShowIssues(result.issues, c, 0, text, true)
+            PrBubble(n . (n = 1 ? " thing" : " things") . " to check. Not signed.", "red", 4000)
+        case "unavailable":
+            PrBubble(result.message . "`nNothing was checked.", "red", 8000)
+        default:
+            PrBubble("Cancelled.", "dark", 2500)
+    }
+}
+
+; Proofread only in any program (CopyPaste=1): PowerScribe in front proofreads only; any other
+; program is the copy-paste press, which never signs either.
+PrAnyCheckOnly(*) {
+    if WinActive(PR_PS)
+        return PrCheckOnly()
+    PrCopyPress()
 }
 
 ; The check with the "Proofreading…" bubble and Esc to cancel. Returns PrCheck's result. Run under
@@ -1085,7 +1130,7 @@ PrHotkeyName() {
 ; WINDOWS: the Issues window and the status bubble. Neither takes the keyboard from PowerScribe.
 ; ==============================================================================
 global PR_FONT := "Segoe UI", PR_ACCENT := "0B5CAD", PR_MUTED := "5F6B7A"
-global PR_ISSUES := {gui: 0, editor: 0, issues: [], done: Map(), buttons: Map(), copy: 0, chosen: Map(), replace: 0, text: ""}
+global PR_ISSUES := {gui: 0, editor: 0, issues: [], done: Map(), buttons: Map(), copy: 0, chosen: Map(), replace: 0, text: "", only: false}
 
 ; ------------------------------------------------------------------------------
 ; Copy-paste mode (CopyPaste=1), for reporting programs other than PowerScribe: the hotkey copies the
@@ -1278,14 +1323,15 @@ PrCopyFixedText(indexes) {
 ; edge without taking the keyboard. text: the report that was checked (PowerScribe).
 ; When the cards do not all fit the screen, only the first ones are shown (and only they are
 ; applied), with a line saying how many more there are: the buttons stay on the screen.
-PrShowIssues(issues, c, copy := 0, text := "") {
+; only: from Proofread only, so the window offers no sign.
+PrShowIssues(issues, c, copy := 0, text := "", only := false) {
     global PR_ISSUES
     PrCloseIssues()
     beside := copy ? copy.win : PrPowerScribe()
     PrWorkArea(beside, , &top, , &bottom)
     shown := issues.Length
     Loop {
-        g := PrIssuesWindow(issues, shown, copy, &buttons, &replace)
+        g := PrIssuesWindow(issues, shown, copy, &buttons, &replace, only)
         g.Show("Hide AutoSize")
         WinGetPos(, , &gw, &gh, g.Hwnd)  ; screen pixels: Gui.GetPos divides by the display scale
         if (gh <= bottom - top - 16 || shown <= 1)
@@ -1296,7 +1342,7 @@ PrShowIssues(issues, c, copy := 0, text := "") {
     visible := []
     Loop shown
         visible.Push(issues[A_Index])
-    PR_ISSUES := {gui: g, editor: c, issues: visible, done: Map(), buttons: buttons, copy: copy, chosen: Map(), replace: replace, text: text}
+    PR_ISSUES := {gui: g, editor: c, issues: visible, done: Map(), buttons: buttons, copy: copy, chosen: Map(), replace: replace, text: text, only: only}
     x := A_ScreenWidth - gw - 24, y := 80
     if beside
         try {
@@ -1310,14 +1356,14 @@ PrShowIssues(issues, c, copy := 0, text := "") {
 }
 
 ; The Issues window, hidden, with the first shown of issues as cards.
-PrIssuesWindow(issues, shown, copy, &buttons, &replace) {
+PrIssuesWindow(issues, shown, copy, &buttons, &replace, only := false) {
     w := 440
     g := Gui("+AlwaysOnTop +ToolWindow -MinimizeBox +E0x08000000", "Proofreader")  ; WS_EX_NOACTIVATE
     g.BackColor := "FFFFFF", g.MarginX := 18, g.MarginY := 12
     g.OnEvent("Close", (*) => PrForget())  ; closed with its X: the held report is forgotten too
     g.SetFont("s13 w600 cB91C1C", PR_FONT)
     n := issues.Length
-    g.Add("Text", "xm ym w" . w, (copy || PrAnyProgram() ? "" : "Not signed: ") . n . (n = 1 ? " thing" : " things") . " to check")
+    g.Add("Text", "xm ym w" . w, (copy || only || PrAnyProgram() ? "" : "Not signed: ") . n . (n = 1 ? " thing" : " things") . " to check")
     buttons := Map()
     for issue in issues {
         if (A_Index > shown)
@@ -1360,7 +1406,7 @@ PrIssuesWindow(issues, shown, copy, &buttons, &replace) {
     if (shown < n) {
         g.SetFont("s10 w600 cB91C1C norm", PR_FONT)
         g.Add("Text", "xm y+14 w" . w, (n - shown) . " more not shown: fix these, then "
-            . (copy ? "press " . PrHotkeyName() . " again." : "Re-run proofread and sign."))
+            . (copy ? "press " . PrHotkeyName() . " again." : only ? "Proofread again." : "Re-run proofread and sign."))
     }
     g.Add("Text", "xm y+14 w" . w . " h1 0x10")
     g.SetFont("s11 w400 c000000 norm", PR_FONT)
@@ -1369,6 +1415,10 @@ PrIssuesWindow(issues, shown, copy, &buttons, &replace) {
         g.Add("Button", "xm y+12 w140 h52 +0x2000", copy.win ? "Use all fixes and replace" : "Copy with all fixes").OnEvent("Click", (*) => PrCopyReplace(true))
         replace := g.Add("Button", "x+8 yp w140 h52 +0x2000 Disabled", copy.win ? "Replace report" : "Copy with chosen fixes")
         replace.OnEvent("Click", (*) => PrCopyReplace(false))
+        g.Add("Button", "x+8 yp w140 h52", "Close").OnEvent("Click", (*) => PrForget())
+    } else if only {
+        g.Add("Button", "xm y+12 w140 h52", "Apply all").OnEvent("Click", (*) => PrApplyAll())
+        g.Add("Button", "x+8 yp w140 h52", "Proofread again").OnEvent("Click", (*) => PrCheckOnly())
         g.Add("Button", "x+8 yp w140 h52", "Close").OnEvent("Click", (*) => PrForget())
     } else {
         g.Add("Button", "xm y+12 w140 h52", "Apply all").OnEvent("Click", (*) => PrApplyAll())
@@ -1383,7 +1433,7 @@ PrCloseIssues() {
     SetTimer(PrSpeechWatch, 0)
     if PR_ISSUES.gui
         try PR_ISSUES.gui.Destroy()
-    PR_ISSUES := {gui: 0, editor: 0, issues: [], done: Map(), buttons: Map(), copy: 0, chosen: Map(), replace: 0, text: ""}
+    PR_ISSUES := {gui: 0, editor: 0, issues: [], done: Map(), buttons: Map(), copy: 0, chosen: Map(), replace: 0, text: "", only: false}
 }
 
 PrApplyClicked(indexes, *) => PrApply(indexes)
@@ -1902,6 +1952,13 @@ PrShowSettings() {
     g.SetFont("s9 c" . PR_MUTED, PR_FONT)
     hotkeyHint := g.Add("Text", "x130 y+4 w250 r2", PR_HOTKEY_HINT)
     g.SetFont("s10 w400 c000000", PR_FONT)
+    if !anyProgram {
+        g.Add("Text", "xm y+10 w110", "Proofread only")
+        g.Add("Hotkey", "x130 yp-3 w250", PrSetting("CheckOnlyHotkey")).OnEvent("Change", PrCheckOnlyHotkeyChosen)
+        g.SetFont("s9 c" . PR_MUTED, PR_FONT)
+        g.Add("Text", "x130 y+4 w250", "Checks the report and never signs.")
+        g.SetFont("s10 w400 c000000", PR_FONT)
+    }
     if anyProgram {
         box := g.Add("CheckBox", "xm y+14 w360" . (PrSetting("Paused") ? " Checked" : ""), "Pause checks")
         box.OnEvent("Click", (box, *) => (PrSaveSetting("Paused", box.Value), PrStatus()))
@@ -2116,18 +2173,27 @@ PrCopyPasteChosen(box, *) {
 ; still works, except an F key (F1 to F24), which can be alone.
 global PR_HOTKEY_HINT := "Click the box and press the keys. Use Ctrl, Alt or Shift with a key, or an F key alone."
 
-PrHotkeyChosen(box, *) {
+PrHotkeyChosen(box, *) => PrKeyChosen("Hotkey", "CheckOnlyHotkey", box)
+
+; The Proofread only box: the same rules, and it cannot be the sign hotkey.
+PrCheckOnlyHotkeyChosen(box, *) => PrKeyChosen("CheckOnlyHotkey", "Hotkey", box)
+
+PrKeyChosen(name, other, box) {
     hint := PR_WINDOW ? PR_WINDOW.hotkeyHint : 0
     if (box.Value = "")
         return  ; cleared, or only Ctrl, Alt or Shift held so far: the hotkey stays as it was
-    if !(RegExMatch(box.Value, "[\^!+#]") || RegExMatch(box.Value, "i)^F([1-9]|1\d|2[0-4])$")) {
+    problem := ""
+    if !(RegExMatch(box.Value, "[\^!+#]") || RegExMatch(box.Value, "i)^F([1-9]|1\d|2[0-4])$"))
+        problem := "Add Ctrl, Alt or Shift, so that typing still works."
+    else if (box.Value = PrSetting(other) && !PrAnyProgram())
+        problem := "The two hotkeys must differ."
+    if (problem != "") {
         if hint
-            hint.SetFont("cB91C1C"), hint.Text := "Add Ctrl, Alt or Shift, so that typing still works. "
-                . PrHotkeyName() . " is kept."
-        box.Value := PrSetting("Hotkey")  ; the box shows the hotkey that is kept
+            hint.SetFont("cB91C1C"), hint.Text := problem . " The hotkey is kept."
+        box.Value := PrSetting(name)  ; the box shows the hotkey that is kept
         return
     }
-    PrSaveSetting("Hotkey", box.Value)
+    PrSaveSetting(name, box.Value)
     PrHotkeys()
     PrStatus()
     if hint
@@ -2277,20 +2343,30 @@ PrStart() {
         PrShowSettings()
 }
 
-; Registers the hotkey (and F12 when AlsoOnF12) for while PowerScribe is in front; the ones before go off.
+; Registers the hotkey (and F12 when AlsoOnF12, and Proofread only) for while PowerScribe is in front;
+; the ones before go off.
 PrHotkeys() {
-    static keys := []  ; [in PowerScribe only, key]
+    static keys := []  ; [in PowerScribe only, key, what it does]
     for k in keys {
         PrHotkeyContext(k[1])
         try Hotkey(k[2], "Off")
     }
-    main := "$" . PrSetting("Hotkey")
-    keys := [[!PrSetting("CopyPaste") && !PrAnyProgram(), main]]
+    psOnly := !PrSetting("CopyPaste") && !PrAnyProgram()
+    keys := [[psOnly, "$" . PrSetting("Hotkey"), psOnly ? PrPress : PrAnyPress]]
     if (PrSetting("AlsoOnF12") && !PrAnyProgram())
-        keys.Push([true, "$F12"])
+        keys.Push([true, "$F12", PrPress])
+    only := PrSetting("CheckOnlyHotkey")
+    if (!PrAnyProgram() && only != "" && only != PrSetting("Hotkey"))
+        keys.Push([psOnly, "$" . only, psOnly ? PrCheckOnly : PrAnyCheckOnly])
     for k in keys {
         PrHotkeyContext(k[1])
-        Hotkey(k[2], k[1] ? PrPress : PrAnyPress, "On")
+        if (k[3] != PrCheckOnly && k[3] != PrAnyCheckOnly) {
+            Hotkey(k[2], k[3], "On")
+            continue
+        }
+        try Hotkey(k[2], k[3], "On")  ; Proofread only: a key Windows refuses leaves the rest working
+        catch
+            PrLog("hotkey refused name=CheckOnlyHotkey")
     }
     HotIf()
 }

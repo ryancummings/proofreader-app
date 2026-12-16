@@ -8,6 +8,8 @@ In PowerScribe, press Ctrl+F12 instead of F12:
     possible error beside PowerScribe. Fix it by voice, or press Apply (puts the
     fix in) or Select (highlights the words so you can dictate over them).
     Press Ctrl+F12 again to sign. If the report is unchanged, it signs as it is.
+To proofread without signing, press Ctrl+Shift+F12: the same check and
+window, and nothing is signed.
 Esc while it checks cancels. Nothing is ever signed without your press.
 
 This version is optimized for PowerScribe 360. For any other text-based
@@ -35,7 +37,7 @@ Setting up (about 5 minutes)
    put a shortcut to Proofreader.exe in the folder that opens.
 
 The Proofreader window opens again from its icon by the clock (a green H).
-There you can change the model and the hotkey, pause checks, and exit. To change
+There you can change the model and the hotkeys, pause checks, and exit. To change
 the hotkey, click the Hotkey box and press the keys: Ctrl, Alt or Shift with a
 key, or an F key alone.
 

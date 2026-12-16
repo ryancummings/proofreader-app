@@ -65,6 +65,10 @@ There is a version optimized for PowerScribe 360, and a version for any text-bas
 Apply puts one fix in the report. Select highlights the words, so that you can dictate over them.
 Press Ctrl+F12 again to sign. If the report did not change, it signs without a new check.
 
+To proofread without signing, press Ctrl+Shift+F12. The check and the window are the same, but the
+program never presses F12. If you then press Ctrl+F12 with the report unchanged, it signs without a
+new check.
+
 Apply keeps your template fields. It selects only the words of the fix and replaces them. A fix
 inside a field stays inside that field, and Tab still moves from field to field. The rest of the
 report and its formatting do not change. A test with PowerScribe's own editor control shows this.
@@ -92,7 +96,8 @@ on the clipboard.
 4. Copy the key. In the Proofreader window, click Paste key, then Test.
 
 To use another hotkey, click the Hotkey box in the Proofreader window and press the keys. Use Ctrl,
-Alt or Shift with a key, or an F key alone (F1 to F24).
+Alt or Shift with a key, or an F key alone (F1 to F24). The Proofread only box sets the hotkey that
+checks without signing.
 
 To start the program with Windows, put a shortcut to `Proofreader.exe` in the `shell:startup`
 folder (Win+R, type `shell:startup`, Enter).
