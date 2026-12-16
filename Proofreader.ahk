@@ -67,7 +67,7 @@ global PR_MODELS := [
     ["anthropic/claude-opus-5.5", "Claude Opus 5.5 (best)"],
     ["anthropic/claude-sonnet-5.5", "Claude Sonnet 5.5 (cheaper)"]]
 
-global PR_VERSION := "1.0"
+global PR_VERSION := "1.1"
 global PR_INI := A_LineFile . "\..\Proofreader.ini"
 global PR_LOG := A_LineFile . "\..\Proofreader.log"
 
@@ -1921,9 +1921,9 @@ PrShowSettings() {
     anyProgram := PrAnyProgram()
     g.SetFont("s10 w400 c" . PR_MUTED, PR_FONT)
     g.Add("Text", "xm y+0 w380", anyProgram ? "for any dictation program" : "for PowerScribe 360")
-    status := g.Add("Text", "xm y+8 w380 h40")  ; room for two lines
+    status := g.Add("Text", "xm y+8 w764 h40")  ; room for two lines
     g.SetFont("s10 w400 c000000", PR_FONT)
-    g.Add("Text", "xm y+6 w364 h1 0x10")
+    g.Add("Text", "xm y+6 w764 h1 0x10 Section")  ; the two columns start below this line
     g.Add("Text", "xm y+14 w24", "1")
     g.Add("Link", "x44 yp w330", 'Get an API key at <a href="https://openrouter.ai/keys">openrouter.ai/keys</a>')
     g.Add("Text", "xm y+20 w24", "2")
@@ -1933,8 +1933,14 @@ PrShowSettings() {
     g.Add("Text", "x44 yp w200", "Check it works:")
     g.Add("Button", "x250 yp-4 w130 h28", "Test").OnEvent("Click", PrTestClicked)
     testText := g.Add("Text", "x44 y+8 w336 r5")  ; the Test result: up to five lines
-    g.Add("Text", "xm y+16 w364 h1 0x10")
-    g.Add("Text", "xm y+14 w110", "Model")
+    g.SetFont("s9 c" . PR_MUTED, PR_FONT)
+    g.Add("Text", "xm y+16 w364", "Names, dates and numbers are removed before the report is sent to OpenRouter, "
+        . "which is asked to use only providers that keep no copy. These rules can miss an identifier, and a personal "
+        . "OpenRouter account has no HIPAA business associate agreement (BAA): ask your department first.")
+    g.Add("Link", "xm y+10 w364", "Version " . PR_VERSION . " · <a>Log</a>").OnEvent("Click", PrOpenLog)
+    ; the right column: the model, the hotkeys and the options
+    g.SetFont("s10 w400 c000000", PR_FONT)
+    g.Add("Text", "x412 ys+14 w110", "Model")
     models := [], chosen := 0
     for i, m in PR_MODELS {
         models.Push(m[2])
@@ -1943,42 +1949,37 @@ PrShowSettings() {
     }
     if !chosen
         models.Push(PrSetting("Model")), chosen := models.Length
-    g.Add("DropDownList", "x130 yp-3 w250 Choose" . chosen, models).OnEvent("Change", PrModelChosen)
+    g.Add("DropDownList", "x532 yp-3 w250 Choose" . chosen, models).OnEvent("Change", PrModelChosen)
     g.SetFont("s9 c" . PR_MUTED, PR_FONT)
-    costText := g.Add("Text", "x130 y+4 w250 r2", PrCostNote())
+    costText := g.Add("Text", "x532 y+4 w250 r2", PrCostNote())
     g.SetFont("s10 w400 c000000", PR_FONT)
-    g.Add("Text", "xm y+14 w110", "Hotkey")
-    g.Add("Hotkey", "x130 yp-3 w250", PrSetting("Hotkey")).OnEvent("Change", PrHotkeyChosen)
+    g.Add("Text", "x412 y+14 w110", "Hotkey")
+    g.Add("Hotkey", "x532 yp-3 w250", PrSetting("Hotkey")).OnEvent("Change", PrHotkeyChosen)
     g.SetFont("s9 c" . PR_MUTED, PR_FONT)
-    hotkeyHint := g.Add("Text", "x130 y+4 w250 r2", PR_HOTKEY_HINT)
+    hotkeyHint := g.Add("Text", "x532 y+4 w250 r2", PR_HOTKEY_HINT)
     g.SetFont("s10 w400 c000000", PR_FONT)
     if !anyProgram {
-        g.Add("Text", "xm y+10 w110", "Proofread only")
-        g.Add("Hotkey", "x130 yp-3 w250", PrSetting("CheckOnlyHotkey")).OnEvent("Change", PrCheckOnlyHotkeyChosen)
+        g.Add("Text", "x412 y+10 w110", "Proofread only")
+        g.Add("Hotkey", "x532 yp-3 w250", PrSetting("CheckOnlyHotkey")).OnEvent("Change", PrCheckOnlyHotkeyChosen)
         g.SetFont("s9 c" . PR_MUTED, PR_FONT)
-        g.Add("Text", "x130 y+4 w250", "Checks the report and never signs.")
+        g.Add("Text", "x532 y+4 w250", "Checks the report and never signs.")
         g.SetFont("s10 w400 c000000", PR_FONT)
     }
     if anyProgram {
-        box := g.Add("CheckBox", "xm y+14 w360" . (PrSetting("Paused") ? " Checked" : ""), "Pause checks")
+        box := g.Add("CheckBox", "x412 y+14 w360" . (PrSetting("Paused") ? " Checked" : ""), "Pause checks")
         box.OnEvent("Click", (box, *) => (PrSaveSetting("Paused", box.Value), PrStatus()))
-        g.Add("Text", "xm y+14 w230", "Or copy the report yourself, then:")
-        g.Add("Button", "x250 yp-4 w130 h28", "Check copied text").OnEvent("Click", PrCheckClipboard)
+        g.Add("Text", "x412 y+14 w230", "Or copy the report yourself, then:")
+        g.Add("Button", "x652 yp-4 w130 h28", "Check copied text").OnEvent("Click", PrCheckClipboard)
     } else {
-        box := g.Add("CheckBox", "xm y+14 w360" . (PrSetting("AlsoOnF12") ? " Checked" : ""), "Also proofread when I press F12 to sign")
+        box := g.Add("CheckBox", "x412 y+14 w360" . (PrSetting("AlsoOnF12") ? " Checked" : ""), "Also proofread when I press F12 to sign")
         box.OnEvent("Click", (box, *) => (PrSaveSetting("AlsoOnF12", box.Value), PrHotkeys()))
-        box := g.Add("CheckBox", "xm y+8 w360" . (PrSetting("Paused") ? " Checked" : ""), "Pause checks (the hotkey signs without checking)")
+        box := g.Add("CheckBox", "x412 y+8 w360" . (PrSetting("Paused") ? " Checked" : ""), "Pause checks (the hotkey signs without checking)")
         box.OnEvent("Click", (box, *) => (PrSaveSetting("Paused", box.Value), PrStatus()))
-        box := g.Add("CheckBox", "xm y+8 w360" . (PrSetting("BackgroundFix") ? " Checked" : ""), "Fix in the background when PowerScribe is behind")
+        box := g.Add("CheckBox", "x412 y+8 w360" . (PrSetting("BackgroundFix") ? " Checked" : ""), "Fix in the background when PowerScribe is behind")
         box.OnEvent("Click", (box, *) => PrSaveSetting("BackgroundFix", box.Value))
-        box := g.Add("CheckBox", "xm y+8 w360" . (PrSetting("CopyPaste") ? " Checked" : ""), "Also work in other reporting programs (copy and paste)")
+        box := g.Add("CheckBox", "x412 y+8 w360" . (PrSetting("CopyPaste") ? " Checked" : ""), "Also work in other reporting programs (copy and paste)")
         box.OnEvent("Click", PrCopyPasteChosen)
     }
-    g.SetFont("s9 c" . PR_MUTED, PR_FONT)
-    g.Add("Text", "xm y+16 w364", "Names, dates and numbers are removed before the report is sent to OpenRouter, "
-        . "which is asked to use only providers that keep no copy. These rules can miss an identifier, and a personal "
-        . "OpenRouter account has no HIPAA business associate agreement (BAA): ask your department first.")
-    g.Add("Link", "xm y+10 w364", "Version " . PR_VERSION . " · <a>Log</a>").OnEvent("Click", PrOpenLog)
     PR_WINDOW := g, g.status := status, g.hotkeyHint := hotkeyHint, g.keyText := keyText, g.testText := testText, g.costText := costText
     PrStatus()
     g.Show("AutoSize")

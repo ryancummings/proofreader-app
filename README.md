@@ -7,7 +7,7 @@
 An open-source AutoHotkey script that finds dictation errors before you sign.<br>
 One version is optimized for PowerScribe 360, and one works with any text-based dictation software on Windows.
 
-[![Version 1.0](https://img.shields.io/badge/version-1.0-0B5CAD)](https://github.com/ryancummings/proofreader-app/releases)
+[![Version 1.1](https://img.shields.io/badge/version-1.1-0B5CAD)](https://github.com/ryancummings/proofreader-app/releases)
 [![Tests](https://img.shields.io/github/actions/workflow/status/ryancummings/proofreader-app/tests.yml?branch=main&label=tests)](https://github.com/ryancummings/proofreader-app/actions/workflows/tests.yml)
 ![Windows](https://img.shields.io/badge/platform-Windows-0078D6)
 [![AutoHotkey v2](https://img.shields.io/badge/AutoHotkey-v2-334455)](https://www.autohotkey.com)
@@ -15,7 +15,7 @@ One version is optimized for PowerScribe 360, and one works with any text-based 
 ![Bring your own key](https://img.shields.io/badge/API%20key-bring%20your%20own-5EC47E)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
-[Download for PowerScribe 360](https://github.com/ryancummings/proofreader-app/releases/tag/powerscribe-v1.0) ·
+[Download for PowerScribe 360](https://github.com/ryancummings/proofreader-app/releases/tag/powerscribe-v1.1) ·
 [Download for any dictation software](https://github.com/ryancummings/proofreader-app/releases/tag/any-program-v1.0) ·
 [Install](#install) ·
 [Privacy](#privacy) ·
@@ -52,7 +52,7 @@ There is a version optimized for PowerScribe 360, and a version for any text-bas
 | No error found | The report signs | A green message shows |
 | A fix | Goes in place of the words, in the report | The report is pasted back with the fixes |
 | Template fields and formatting | Kept | Lost: the pasted text is plain |
-| Download | [Proofreader for PowerScribe 360](https://github.com/ryancummings/proofreader-app/releases/tag/powerscribe-v1.0) | [Proofreader for any program](https://github.com/ryancummings/proofreader-app/releases/tag/any-program-v1.0) |
+| Download | [Proofreader for PowerScribe 360](https://github.com/ryancummings/proofreader-app/releases/tag/powerscribe-v1.1) | [Proofreader for any program](https://github.com/ryancummings/proofreader-app/releases/tag/any-program-v1.0) |
 
 ## Proofreader for PowerScribe 360
 
