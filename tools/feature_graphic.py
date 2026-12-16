@@ -42,6 +42,7 @@ for line in ['AI proofreading for', 'radiology reports.']:
 y += 30 * S
 for line in ['Finds dictation errors before you sign',
              'Apply puts the fix in place. Template fields stay.',
+             'Proofread and sign, or proofread only',
              'PowerScribe 360, or any dictation program',
              'Your OpenRouter key, about 1 to 2 cents a report']:
     d.ellipse([x, y + 9 * S, x + 9 * S, y + 18 * S], fill=(94, 196, 126))
